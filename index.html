@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpendWise Tracker</title>
+    <style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #eef2f3, #dfe9f3);
+        margin: 0;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 900px;
+        margin: auto;
+        background: #ffffff;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        transition: transform 0.2s ease;
+    }
+
+    .container:hover {
+        transform: translateY(-2px);
+    }
+
+    h1 {
+        text-align: center;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    h2 {
+        text-align: center;
+        color: #27ae60;
+        margin-bottom: 20px;
+    }
+
+    form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 20px;
+    }
+
+    input, select {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        transition: 0.2s;
+    }
+
+    input:focus, select:focus {
+        border-color: #3498db;
+        outline: none;
+        box-shadow: 0 0 5px rgba(52,152,219,0.3);
+    }
+
+    button {
+        background: linear-gradient(135deg, #27ae60, #2ecc71);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 20px;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: linear-gradient(135deg, #219150, #27ae60);
+        transform: scale(1.05);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    th {
+        background: #f8f9fa;
+        color: #2c3e50;
+        text-align: left;
+        padding: 12px;
+    }
+
+    td {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+    }
+
+    tr:hover {
+        background: #f9fbfc;
+    }
+
+    a {
+        text-decoration: none;
+        font-weight: 500;
+    }
+
+    a:hover {
+        opacity: 0.7;
+    }
+
+    .chart-container {
+        margin-top: 40px;
+        padding: 20px;
+        background: #f9fbfc;
+        border-radius: 12px;
+        box-shadow: inset 0 0 10px rgba(0,0,0,0.03);
+        text-align: center;
+    }
+
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1>SpendWise: Expense Tracker</h1>
+        <h2 style="text-align:center; color: #27ae60;">Total Spent: ₹{{ total }}</h2>
+        
+        <form action="/add" method="POST">
+            <input type="number" name="amount" placeholder="Amount (₹)" step="0.01" required>
+            <select name="category" required>
+                <option value="" disabled selected>Category</option>
+                <option value="Food">Food</option>
+                <option value="Travel">Travel</option>
+                <option value="Bills">Bills</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+            </select>
+            <input type="text" name="description" placeholder="Description" required>
+            <button type="submit">Add Expense</button>
+        </form>
+        <form method="GET" style="margin-bottom:20px;">
+    <select name="category">
+        <option value="">All Categories</option>
+        <option>Food</option>
+        <option>Travel</option>
+        <option>Bills</option>
+        <option>Entertainment</option>
+        <option>Other</option>
+    </select>
+    <button type="submit">Filter</button>
+</form>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:15px;">
+    {% for c in categories %}
+    <div style="
+        background: linear-gradient(135deg, #3498db, #6dd5fa);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 50px;
+        font-size: 14px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    ">
+        {{ c.category }}: ₹{{ c.cat_total }}
+    </div>
+    {% endfor %}
+</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+{% if expenses %}
+    {% for e in expenses %}
+    <tr>
+        <td>{{ e.date_added.strftime('%Y-%m-%d %H:%M') if e.date_added else 'N/A' }}</td>
+        <td><strong>{{ e.category }}</strong></td>
+        <td>₹{{ e.amount }}</td>
+        <td>{{ e.description }}</td>
+        <td>
+            <a href="/edit/{{ e.id }}" style="color:blue; margin-right:10px;">Edit</a>
+            <a href="/delete/{{ e.id }}" style="color:red;">Delete</a>
+        </td>
+    </tr>
+    {% endfor %}
+{% else %}
+    <tr>
+        <td colspan="5" style="text-align:center;">No expenses found</td>
+    </tr>
+{% endif %}
+<script>
+    let chart;
+
+    const labels = {{ chart_labels | tojson }};
+    const dataValues = {{ chart_values | tojson }};
+
+    function createChart(type) {
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        chart = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Expenses',
+                    data: dataValues,
+                    borderWidth: 1
+                }]
+            }
+        });
+    }
+
+    function updateChart() {
+        const selectedType = document.getElementById('chartType').value;
+        createChart(selectedType);
+    }
+
+    // Default chart
+    createChart('pie');
+</script>
+</tbody>
+        </table>
+        <div class="chart-container">
+    <h3>Expense Analytics</h3>
+
+    <select id="chartType" onchange="updateChart()">
+        <option value="pie">Pie Chart</option>
+        <option value="bar">Bar Chart</option>
+        <option value="line">Line Chart</option>
+    </select>
+
+    <canvas id="expenseChart" style="max-width:600px; margin:auto;"></canvas>
+</div>
+    </div>
+</body>
+</html>

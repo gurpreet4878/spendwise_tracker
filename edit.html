@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Edit Expense</title>
+</head>
+<body>
+
+<h2>Edit Expense</h2>
+
+<form action="/update/{{ expense.id }}" method="POST">
+    <input type="number" name="amount" value="{{ expense.amount }}" required>
+
+    <select name="category">
+        <option {% if expense.category == 'Food' %}selected{% endif %}>Food</option>
+        <option {% if expense.category == 'Travel' %}selected{% endif %}>Travel</option>
+        <option {% if expense.category == 'Bills' %}selected{% endif %}>Bills</option>
+        <option {% if expense.category == 'Entertainment' %}selected{% endif %}>Entertainment</option>
+        <option {% if expense.category == 'Other' %}selected{% endif %}>Other</option>
+    </select>
+
+    <input type="text" name="description" value="{{ expense.description }}" required>
+
+    <button type="submit">Update</button>
+</form>
+
+</body>
+</html>
